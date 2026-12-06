@@ -4,30 +4,35 @@ Work in flight. A snapshot: check GitHub and the code for the live state.
 
 ## Current objective
 
-Make storage robust before adding features: version the file format (C2),
-then tags (C1), on the way to book clubs (S7).
+Make storage robust before adding features: the file format is versioned
+(C2, schema version 2 on main); tags (C1) are next, on the way to book clubs (S7).
 
 ## Next step
 
-Run tracks A, B and C in parallel (Lab 6), with the kickoff prompts in
-`kb/kickoffs/`. Plan and priorities: [kb/tracks.md](tracks.md).
+Review PR #15 (C1, tags, schema version 3) in a fresh session (Lab 7), then
+merge it and check main by hand with `--tag`.
 
 ## Active tracks
 
 | Track | Issue | PR | State | Next gate |
 | --- | --- | --- | --- | --- |
-| 0 · Land open PRs (S1, S6) | #1, #9 | #3, #4 | In review | Review and merge, before C1 |
-| C · File version (C2) | #11 | — | Ready, kickoff `kb/kickoffs/c2.md` | Merge first of the storage pair, see [D-0001](decisions/D-0001-storage-change-order.md) |
-| B · Tags (C1) | #10 | — | Ready, kickoff `kb/kickoffs/c1.md` | Merge after C2, S1 and S6 |
-| A · New commands (S4, S5, S2, S3) | #7, #8, #2, #6 | — | Ready, kickoff `kb/kickoffs/a.md` | Merge any time |
+| B · Tags (C1) | #10 | #15 | In review; merged origin/main after C2 and bumped to schema version 3 | Fresh-context review (Lab 7), then merge |
 | S7 · Book clubs | #12 | — | Not ready | A human picks an option |
 
-## Blockers
+## Follow-ups (not tracks yet)
 
-- Nobody on the project can merge pull requests yet: #3 and #4 wait for a reviewer.
+- #16: shelf file loading — tracebacks on malformed files and a loose version check (from C2).
+- #18: line breaks in titles or authors break the Markdown export (from S4).
+- Export doesn't include tags yet (S4 left them out of scope); file it when C1 merges.
+- Kickoff prompts in `kb/kickoffs/` describe the state before Lab 6 (S1, S6 and `kb/` not on main). Refresh them before reusing.
+
+## Shipped in Lab 6 (2026-12-06)
+
+S1 (#3), S6 (#4), C2 (#14), S4 (#17), S5 (#19), S2 (#20), S3 (#21).
 
 ## Links
 
 - Decisions: `kb/decisions/`
+- Plan and priorities: [kb/tracks.md](tracks.md)
 - Issue catalog (S1–S7, C1, C2): `practice/issues/en.md` in the course repository
 - Contract for agents: `AGENTS.md`
