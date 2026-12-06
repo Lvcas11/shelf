@@ -41,3 +41,10 @@ Option 2: C2 first, then C1.
   `tags = []`, keep the pinned-fields tests for versions 1 and 2, and add one
   for version 3.
 - C1 does not start until C2 is merged.
+
+## Clarification (2026-12-06)
+
+"C1 does not start until C2 is merged" means C1 does not *merge*, and does not
+start the version 3 migration, until C2 is merged. C1 may build tags against
+today's format in parallel with C2 (Lab 6), then merge `origin/main` and adapt.
+The decision itself (C2 before C1) is unchanged.
