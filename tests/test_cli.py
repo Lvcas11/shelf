@@ -14,6 +14,31 @@ class AddCommandTest(ShelfTestCase):
         self.assertTrue(self.shelf_path.exists())
         self.assertFalse((self.home / ".shelf.json").exists())
 
+    def assertUsageError(self, result, message):
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("usage: shelf add", result.stderr)
+        self.assertTrue(
+            result.stderr.endswith(f"shelf add: error: {message}\n"), result.stderr
+        )
+        self.assertFalse(self.shelf_path.exists())
+
+    def test_add_rejects_an_empty_title(self):
+        result = self.shelf("add", "", "Frank Herbert")
+
+        self.assertUsageError(result, "title must not be empty")
+
+    def test_add_rejects_a_whitespace_only_title(self):
+        result = self.shelf("add", "   ", "Frank Herbert")
+
+        self.assertUsageError(result, "title must not be empty")
+
+    def test_add_rejects_an_unknown_status(self):
+        result = self.shelf("add", "Dune", "Frank Herbert", "--status", "finished")
+
+        self.assertUsageError(
+            result, "unknown status 'finished' (use to-read, reading or done)"
+        )
+
 
 class ListCommandTest(ShelfTestCase):
     def test_an_empty_shelf_explains_how_to_add_a_book(self):
