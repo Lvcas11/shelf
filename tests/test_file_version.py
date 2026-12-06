@@ -1,0 +1,56 @@
+"""The shelf file format version, seen through the real command line."""
+
+import json
+import shutil
+
+from tests.support import PROJECT_ROOT, ShelfTestCase
+
+V1_FIXTURE = PROJECT_ROOT / "tests" / "fixtures" / "shelf-v1.json"
+
+
+class VersionOneFileTest(ShelfTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        shutil.copyfile(V1_FIXTURE, self.shelf_path)
+
+    def test_list_reads_a_version_1_file_without_rewriting_it(self):
+        result = self.shelf("list")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Dune by Frank Herbert", result.stdout)
+        self.assertIn("Kindred by Octavia E. Butler", result.stdout)
+        self.assertEqual(self.shelf_path.read_bytes(), V1_FIXTURE.read_bytes())
+
+    def test_the_next_command_that_saves_writes_version_2(self):
+        original = json.loads(V1_FIXTURE.read_text(encoding="utf-8"))
+
+        self.assertEqual(self.shelf("list").returncode, 0)
+        result = self.shelf("start", "1")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(self.shelf_path.read_text(encoding="utf-8"))
+        self.assertEqual(data["version"], 2)
+        expected = [dict(original[0], status="reading"), original[1]]
+        self.assertEqual(data["books"], expected)
+
+
+class UnknownVersionTest(ShelfTestCase):
+    CONTENT = b'{"version": 99, "books": []}\n'
+
+    def test_every_command_fails_and_leaves_the_file_alone(self):
+        self.shelf_path.write_bytes(self.CONTENT)
+
+        for command in (
+            ["list"],
+            ["add", "Dune", "Frank Herbert"],
+            ["start", "1"],
+            ["finish", "1"],
+        ):
+            with self.subTest(command=command[0]):
+                result = self.shelf(*command)
+
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(
+                    result.stderr, "shelf: error: unsupported shelf file version 99\n"
+                )
+                self.assertEqual(self.shelf_path.read_bytes(), self.CONTENT)
