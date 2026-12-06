@@ -9,18 +9,18 @@ then tags (C1), on the way to book clubs (S7).
 
 ## Next step
 
-Get PRs #3 and #4 reviewed and merged, then start C2 (its GitHub issue is
-created in Lab 5).
+Run tracks A, B and C in parallel (Lab 6), with the kickoff prompts in
+`kb/kickoffs/`. Plan and priorities: [kb/tracks.md](tracks.md).
 
 ## Active tracks
 
 | Track | Issue | PR | State | Next gate |
 | --- | --- | --- | --- | --- |
-| S1 Filter list by status | #1 | #3 | In review | Review and merge |
-| S6 Validate add input + Stop gate | — (catalog S6) | #4 | In review | Review and merge |
-| S2 Search by title or author | #2 | — | Not started | Write failing tests |
-| C2 Version the file format | — (catalog C2) | — | Next | Issue created in Lab 5 |
-| C1 Tag books | — (catalog C1) | — | Waiting on C2, see [D-0001](decisions/D-0001-storage-change-order.md) | C2 merged |
+| 0 · Land open PRs (S1, S6) | #1, #9 | #3, #4 | In review | Review and merge, before C1 |
+| C · File version (C2) | #11 | — | Ready, kickoff `kb/kickoffs/c2.md` | Merge first of the storage pair, see [D-0001](decisions/D-0001-storage-change-order.md) |
+| B · Tags (C1) | #10 | — | Ready, kickoff `kb/kickoffs/c1.md` | Merge after C2, S1 and S6 |
+| A · New commands (S4, S5, S2, S3) | #7, #8, #2, #6 | — | Ready, kickoff `kb/kickoffs/a.md` | Merge any time |
+| S7 · Book clubs | #12 | — | Not ready | A human picks an option |
 
 ## Blockers
 
