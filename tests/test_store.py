@@ -1,10 +1,22 @@
 import json
 import os
+import shutil
+from dataclasses import fields
 from datetime import datetime
 from unittest import mock
 
-from shelf.store import BookNotFound, Store, default_path
-from tests.support import ShelfTestCase
+from shelf.models import SCHEMA_VERSION, Book
+from shelf.store import BookNotFound, ShelfError, Store, UnsupportedVersion, default_path
+from tests.support import PROJECT_ROOT, ShelfTestCase
+
+# A shelf file written by the program before versioning: a bare JSON list.
+V1_FIXTURE = PROJECT_ROOT / "tests" / "fixtures" / "shelf-v1.json"
+
+# The stored fields of one book, for each schema version of the shelf file.
+PINNED_FIELDS = {
+    1: {"id", "title", "author", "status", "added_at", "finished_at"},
+    2: {"id", "title", "author", "status", "added_at", "finished_at"},
+}
 
 
 class StoreTest(ShelfTestCase):
@@ -26,15 +38,58 @@ class StoreTest(ShelfTestCase):
             (2, "Kindred", "reading"),
         ])
 
-    def test_the_file_is_a_json_list_of_books(self):
+    def test_the_file_is_a_versioned_object_of_books(self):
         self.store.add("Dune", "Frank Herbert")
 
         data = json.loads(self.shelf_path.read_text(encoding="utf-8"))
 
-        self.assertIsInstance(data, list)
-        self.assertEqual(
-            set(data[0]), {"id", "title", "author", "status", "added_at", "finished_at"}
-        )
+        self.assertEqual(set(data), {"version", "books"})
+        self.assertEqual(data["version"], SCHEMA_VERSION)
+        self.assertEqual(set(data["books"][0]), PINNED_FIELDS[SCHEMA_VERSION])
+
+    def test_book_fields_match_the_pinned_fields_of_the_schema_version(self):
+        # Adding or removing a Book field means a new file format: bump
+        # SCHEMA_VERSION and pin the new version's fields below.
+        self.assertIn(SCHEMA_VERSION, PINNED_FIELDS, "pin the fields of the new version")
+        self.assertEqual({f.name for f in fields(Book)}, PINNED_FIELDS[SCHEMA_VERSION])
+
+    def test_a_version_1_book_has_the_version_1_fields(self):
+        records = json.loads(V1_FIXTURE.read_text(encoding="utf-8"))
+
+        self.assertIsInstance(records, list)
+        for record in records:
+            self.assertEqual(set(record), PINNED_FIELDS[1])
+
+    def test_a_version_1_file_loads_and_saves_as_version_2_with_the_same_books(self):
+        shutil.copyfile(V1_FIXTURE, self.shelf_path)
+        original = json.loads(V1_FIXTURE.read_text(encoding="utf-8"))
+
+        books = self.store.load()
+        self.assertEqual([book.to_dict() for book in books], original)
+        self.store.save(books)
+
+        data = json.loads(self.shelf_path.read_text(encoding="utf-8"))
+        self.assertEqual(data, {"version": 2, "books": original})
+
+    def test_loading_does_not_rewrite_a_version_1_file(self):
+        shutil.copyfile(V1_FIXTURE, self.shelf_path)
+
+        self.store.load()
+
+        self.assertEqual(self.shelf_path.read_bytes(), V1_FIXTURE.read_bytes())
+
+    def test_an_unknown_version_fails_and_leaves_the_file_alone(self):
+        content = b'{"version": 99, "books": []}\n'
+        self.shelf_path.write_bytes(content)
+
+        with self.assertRaises(UnsupportedVersion) as raised:
+            self.store.load()
+        self.assertIsInstance(raised.exception, ShelfError)
+        self.assertEqual(str(raised.exception), "unsupported shelf file version 99")
+        with self.assertRaises(UnsupportedVersion):
+            self.store.add("Dune", "Frank Herbert")
+
+        self.assertEqual(self.shelf_path.read_bytes(), content)
 
     def test_finishing_a_book_records_when(self):
         book = self.store.add("Dune", "Frank Herbert")
