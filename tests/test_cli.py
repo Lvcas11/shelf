@@ -14,6 +14,31 @@ class AddCommandTest(ShelfTestCase):
         self.assertTrue(self.shelf_path.exists())
         self.assertFalse((self.home / ".shelf.json").exists())
 
+    def assertUsageError(self, result, message):
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("usage: shelf add", result.stderr)
+        self.assertTrue(
+            result.stderr.endswith(f"shelf add: error: {message}\n"), result.stderr
+        )
+        self.assertFalse(self.shelf_path.exists())
+
+    def test_add_rejects_an_empty_title(self):
+        result = self.shelf("add", "", "Frank Herbert")
+
+        self.assertUsageError(result, "title must not be empty")
+
+    def test_add_rejects_a_whitespace_only_title(self):
+        result = self.shelf("add", "   ", "Frank Herbert")
+
+        self.assertUsageError(result, "title must not be empty")
+
+    def test_add_rejects_an_unknown_status(self):
+        result = self.shelf("add", "Dune", "Frank Herbert", "--status", "finished")
+
+        self.assertUsageError(
+            result, "unknown status 'finished' (use to-read, reading or done)"
+        )
+
 
 class ListCommandTest(ShelfTestCase):
     def test_an_empty_shelf_explains_how_to_add_a_book(self):
@@ -32,6 +57,57 @@ class ListCommandTest(ShelfTestCase):
             "#1 [to-read] Dune by Frank Herbert",
             "#2 [reading] Kindred by Octavia E. Butler",
         ])
+
+    def test_status_filter_shows_only_matching_books_in_id_order(self):
+        self.shelf("add", "Dune", "Frank Herbert", "--status", "reading")
+        self.shelf("add", "Kindred", "Octavia E. Butler")
+        self.shelf("add", "Beloved", "Toni Morrison", "--status", "reading")
+
+        result = self.shelf("list", "--status", "reading")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), [
+            "#1 [reading] Dune by Frank Herbert",
+            "#3 [reading] Beloved by Toni Morrison",
+        ])
+
+    def test_status_filter_accepts_every_valid_status(self):
+        self.shelf("add", "Dune", "Frank Herbert")
+        self.shelf("add", "Kindred", "Octavia E. Butler", "--status", "reading")
+        self.shelf("add", "Beloved", "Toni Morrison", "--status", "done")
+
+        for status, expected in [
+            ("to-read", "#1 [to-read] Dune by Frank Herbert\n"),
+            ("reading", "#2 [reading] Kindred by Octavia E. Butler\n"),
+            ("done", "#3 [done] Beloved by Toni Morrison\n"),
+        ]:
+            with self.subTest(status=status):
+                result = self.shelf("list", "--status", status)
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, expected)
+
+    def test_status_filter_with_no_match_says_so(self):
+        self.shelf("add", "Dune", "Frank Herbert")
+
+        result = self.shelf("list", "--status", "done")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "No books with status done.\n")
+
+    def test_status_filter_on_an_empty_shelf_says_no_match(self):
+        result = self.shelf("list", "--status", "reading")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "No books with status reading.\n")
+
+    def test_an_invalid_status_is_a_usage_error_naming_the_valid_values(self):
+        result = self.shelf("list", "--status", "bogus")
+
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        for status in ("to-read", "reading", "done"):
+            self.assertIn(status, result.stderr)
 
 
 class StartAndFinishCommandTest(ShelfTestCase):
