@@ -3,8 +3,9 @@
 The shelf is one JSON file: ``~/.shelf.json``, or the file named by the
 ``SHELF_PATH`` environment variable. The file is a JSON object,
 ``{"version": SCHEMA_VERSION, "books": [...]}``, with one object per book (see
-``Book.to_dict``). Version 1 files, a bare JSON list of books, still load;
-the next save writes them in the current version.
+``Book.to_dict``). Older files still load: version 1, a bare JSON list of
+books, and version 2, the same object without ``tags``. Their books get no
+tags, and the next save writes them in the current version.
 """
 
 from __future__ import annotations
@@ -14,6 +15,10 @@ import os
 from pathlib import Path
 
 from shelf.models import SCHEMA_VERSION, Book
+
+# Versioned object files this program reads. Versions 1 and 2 have no tags;
+# Book's default fills in an empty list.
+READABLE_VERSIONS = (2, SCHEMA_VERSION)
 
 PATH_VARIABLE = "SHELF_PATH"
 
@@ -56,10 +61,12 @@ class Store:
         temporary.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         temporary.replace(self.path)
 
-    def add(self, title: str, author: str, status: str = "to-read") -> Book:
+    def add(
+        self, title: str, author: str, status: str = "to-read", tags: list[str] | None = None
+    ) -> Book:
         books = self.load()
         next_id = max((book.id for book in books), default=0) + 1
-        book = Book(id=next_id, title=title, author=author)
+        book = Book(id=next_id, title=title, author=author, tags=list(tags or []))
         book.move_to(status)
         books.append(book)
         self.save(books)
@@ -78,7 +85,7 @@ def book_records(data: object) -> list:
     if isinstance(data, list):  # version 1: a bare list of books
         return data
     version = data.get("version") if isinstance(data, dict) else None
-    if version != SCHEMA_VERSION:
+    if version not in READABLE_VERSIONS:
         raise UnsupportedVersion(version)
     return data["books"]
 
