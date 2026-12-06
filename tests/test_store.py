@@ -33,8 +33,29 @@ class StoreTest(ShelfTestCase):
 
         self.assertIsInstance(data, list)
         self.assertEqual(
-            set(data[0]), {"id", "title", "author", "status", "added_at", "finished_at"}
+            set(data[0]),
+            {"id", "title", "author", "status", "added_at", "finished_at", "tags"},
         )
+        self.assertEqual(data[0]["tags"], [])
+
+    def test_add_stores_the_tags_it_is_given(self):
+        self.store.add("Dune", "Frank Herbert", tags=["sci-fi", "classics"])
+
+        books = Store(self.shelf_path).load()
+
+        self.assertEqual(books[0].tags, ["sci-fi", "classics"])
+
+    def test_a_file_written_before_tags_still_loads_with_no_tags(self):
+        record = {
+            "id": 1, "title": "Dune", "author": "Frank Herbert", "status": "to-read",
+            "added_at": "2026-01-01T00:00:00+00:00", "finished_at": None,
+        }
+        self.shelf_path.write_text(json.dumps([record]), encoding="utf-8")
+
+        books = self.store.load()
+
+        self.assertEqual(books[0].tags, [])
+        self.assertEqual(str(books[0]), "#1 [to-read] Dune by Frank Herbert")
 
     def test_finishing_a_book_records_when(self):
         book = self.store.add("Dune", "Frank Herbert")
