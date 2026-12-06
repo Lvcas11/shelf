@@ -42,7 +42,8 @@ class AddCommandTest(ShelfTestCase):
         )
 
     def stored_tags(self):
-        return [book["tags"] for book in json.loads(self.shelf_path.read_text(encoding="utf-8"))]
+        data = json.loads(self.shelf_path.read_text(encoding="utf-8"))
+        return [book["tags"] for book in data["books"]]
 
     def test_add_stores_repeated_tags_in_the_order_given(self):
         result = self.shelf("add", "Dune", "Frank Herbert", "--tag", "sci-fi", "--tag", "classics")

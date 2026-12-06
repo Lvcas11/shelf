@@ -7,6 +7,11 @@ from datetime import datetime, timezone
 
 STATUSES = ("to-read", "reading", "done")
 
+# The version of the shelf file format that this program writes. Changing the
+# fields of Book changes the file format: bump this and pin the new fields in
+# tests/test_store.py.
+SCHEMA_VERSION = 3
+
 
 def now() -> str:
     """The current time as an ISO 8601 timestamp in UTC, to the second."""
