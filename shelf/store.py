@@ -72,6 +72,13 @@ class Store:
         self.save(books)
         return book
 
+    def remove(self, book_id: int) -> Book:
+        """Remove a book. The other books keep their ids."""
+        books = self.load()
+        book = find(books, book_id)
+        self.save([other for other in books if other is not book])
+        return book
+
 
 def book_records(data: object) -> list:
     """The book records of a parsed shelf file, in any version this program reads."""
